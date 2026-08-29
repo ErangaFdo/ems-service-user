@@ -54,21 +54,43 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserDto getUserById(Long id) {
-        return null;
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found with ID: " + id));
+        UserDto dto = modelMapper.map(user, UserDto.class);
+        dto.setPassword(null);
+        return dto;
     }
 
     @Override
     public List<UserDto> getAllUsers() {
-        return List.of();
+        List<User> users = userRepository.findAll();
+        return users.stream().map(user -> {
+            UserDto dto = modelMapper.map(user, UserDto.class);
+            dto.setPassword(null);
+            return dto;
+        }).toList();
     }
 
     @Override
     public UserDto updateUser(Long id, UserDto userDTO) {
-        return null;
+        User existingUser = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found with ID: " + id));
+        if (userDTO.getUsername() != null) existingUser.setUserName(userDTO.getUsername());
+        if (userDTO.getEmail() != null) existingUser.setEmail(userDTO.getEmail());
+        if (userDTO.getPassword() != null && !userDTO.getPassword().isBlank()) {
+            existingUser.setPassword(passwordEncoder.encode(userDTO.getPassword()));
+        }
+        if (userDTO.getRole() != null) existingUser.setRole(userDTO.getRole());
+        User saved = userRepository.save(existingUser);
+        UserDto dto = modelMapper.map(saved, UserDto.class);
+        dto.setPassword(null);
+        return dto;
     }
 
     @Override
     public void deleteUser(Long id) {
-
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found with ID: " + id));
+        userRepository.delete(user);
     }
 }
